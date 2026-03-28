@@ -1,0 +1,2 @@
+# CLI Menu Designer - No external Python dependencies required
+# This is a pure HTML + JavaScript single-file application
