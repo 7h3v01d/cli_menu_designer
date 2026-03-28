@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CLI Menu Designer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0a; --bg1:#111; --bg2:#161616; --bg3:#1e1e1e;
+  --border:#2a2a2a; --border-hi:#3a3a3a;
+  --green:#39ff14; --green-dim:#1a7a00; --green-glow:rgba(57,255,20,.15);
+  --amber:#ffb300; --red:#ff3b3b; --blue:#5599ff;
+  --text:#d4d4d4; --text-dim:#666; --text-muted:#444;
+  --r:3px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.04) 2px,rgba(0,0,0,.04) 4px);pointer-events:none;z-index:9999}
+
+/* Header */
+.header{border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;background:var(--bg1);position:sticky;top:0;z-index:200}
+.header-left{display:flex;align-items:center;gap:12px}
+.logo{width:26px;height:26px;border:1.5px solid var(--green);display:flex;align-items:center;justify-content:center;color:var(--green);font-size:13px;font-weight:700;animation:pulse-border 3s ease-in-out infinite}
+@keyframes pulse-border{0%,100%{box-shadow:0 0 10px var(--green-glow)}50%{box-shadow:0 0 22px rgba(57,255,20,.3)}}
+.title-text h1{font-size:12px;font-weight:700;color:var(--green);letter-spacing:.1em;text-transform:uppercase}
+.title-text p{font-size:10px;color:var(--text-dim);letter-spacing:.05em}
+.header-right{display:flex;align-items:center;gap:8px}
+.badge{padding:3px 8px;border:1px solid var(--border);font-size:10px;color:var(--text-dim);letter-spacing:.1em;text-transform:uppercase;border-radius:2px}
+.badge.green{border-color:var(--green-dim);color:var(--green);background:rgba(57,255,20,.05)}
+.badge.red{border-color:rgba(255,59,59,.4);color:var(--red);background:rgba(255,59,59,.05)}
+
+/* Workspace */
+.workspace{display:grid;grid-template-columns:1fr 1fr;height:calc(100vh - 53px)}
+.left-panel{border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.right-panel{display:flex;flex-direction:column;overflow:hidden}
+
+/* Panel header */
+.panel-header{padding:9px 16px;border-bottom:1px solid var(--border);background:var(--bg1);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.panel-header-left{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--text-dim);letter-spacing:.12em;text-transform:uppercase}
+.dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:blink 1.5s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* Scrollable */
+.panel-content{padding:16px;overflow-y:auto;flex:1}
+.panel-content::-webkit-scrollbar{width:4px}
+.panel-content::-webkit-scrollbar-thumb{background:var(--border)}
+
+/* Form */
+.field-group{margin-bottom:16px}
+.field-label{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--text-dim);letter-spacing:.12em;text-transform:uppercase;margin-bottom:5px}
+.field-label .req{color:var(--green)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+input[type=text],textarea,select{width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;padding:7px 10px;outline:none;border-radius:var(--r);transition:border-color .15s,box-shadow .15s}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--green-dim);box-shadow:0 0 0 2px rgba(57,255,20,.08)}
+textarea{resize:vertical;min-height:56px}
+select{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+
+/* Slider */
+input[type=range]{width:100%;-webkit-appearance:none;height:2px;background:var(--border);outline:none;border-radius:2px;margin-top:8px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;background:var(--green);border-radius:50%;cursor:pointer;box-shadow:0 0 8px var(--green-glow)}
+
+/* Buttons */
+.btn{padding:5px 13px;background:none;border:1px solid var(--border);color:var(--text-dim);font-family:'JetBrains Mono',monospace;font-size:10px;cursor:pointer;border-radius:var(--r);letter-spacing:.08em;text-transform:uppercase;transition:all .15s}
+.btn:hover{border-color:var(--border-hi);color:var(--text)}
+.btn.primary{border-color:var(--green-dim);color:var(--green);background:rgba(57,255,20,.05)}
+.btn.primary:hover{background:rgba(57,255,20,.12)}
+.btn.amber{border-color:rgba(255,179,0,.3);color:var(--amber);background:rgba(255,179,0,.05)}
+.btn.amber:hover{background:rgba(255,179,0,.12)}
+.btn.blue{border-color:rgba(85,153,255,.3);color:var(--blue);background:rgba(85,153,255,.05)}
+.btn.blue:hover{background:rgba(85,153,255,.12)}
+.btn-icon{background:none;border:1px solid transparent;color:var(--text-muted);cursor:pointer;font-family:inherit;font-size:11px;padding:3px 7px;border-radius:2px;transition:all .1s}
+.btn-icon:hover{border-color:var(--border);color:var(--text)}
+.btn-icon.danger:hover{border-color:var(--red);color:var(--red)}
+.btn-add{width:100%;padding:9px;background:none;border:1px dashed var(--border);color:var(--text-dim);font-family:'JetBrains Mono',monospace;font-size:11px;cursor:pointer;border-radius:var(--r);letter-spacing:.08em;transition:all .15s;margin-top:8px}
+.btn-add:hover{border-color:var(--green-dim);color:var(--green);background:rgba(57,255,20,.03)}
+
+/* Section divider */
+.section-divider{display:flex;align-items:center;gap:10px;margin:18px 0 14px}
+.section-divider span{font-size:10px;color:var(--text-dim);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.section-divider::before,.section-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Collapsible */
+.collapsible-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:10px;color:var(--text-dim);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px;user-select:none}
+.collapsible-toggle:hover{color:var(--text)}
+.collapsible-toggle .chev{transition:transform .2s;font-size:9px}
+.collapsible-toggle.open .chev{transform:rotate(90deg)}
+.collapsible-body{display:none}
+.collapsible-body.open{display:block}
+
+/* Toggle */
+.toggle-row{display:flex;align-items:center;gap:8px}
+.toggle{position:relative;width:30px;height:17px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle-track{position:absolute;inset:0;background:var(--bg3);border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:all .2s}
+.toggle-track::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;background:var(--text-muted);border-radius:50%;transition:all .2s}
+.toggle input:checked + .toggle-track{background:rgba(57,255,20,.1);border-color:var(--green-dim)}
+.toggle input:checked + .toggle-track::after{left:calc(100% - 13px);background:var(--green);box-shadow:0 0 6px var(--green-glow)}
+.toggle-label{font-size:11px;color:var(--text-dim)}
+
+/* Arg cards */
+.args-list{display:flex;flex-direction:column;gap:8px}
+.arg-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;transition:border-color .15s;animation:slideIn .18s ease-out}
+@keyframes slideIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.arg-card:hover{border-color:var(--border-hi)}
+.arg-card.has-error{border-color:rgba(255,59,59,.4)}
+.arg-card-header{display:flex;align-items:center;justify-content:space-between;padding:7px 11px;background:var(--bg3);border-bottom:1px solid var(--border);cursor:pointer;user-select:none}
+.arg-card-title{display:flex;align-items:center;gap:7px;font-size:11px;min-width:0}
+.arg-num{color:var(--text-muted);font-size:10px;flex-shrink:0}
+.type-badge{padding:2px 7px;font-size:10px;border-radius:2px;flex-shrink:0}
+.type-badge.flag-type{background:rgba(57,255,20,.08);color:var(--green);border:1px solid var(--green-dim)}
+.type-badge.option-type{background:rgba(255,179,0,.08);color:var(--amber);border:1px solid rgba(255,179,0,.3)}
+.type-badge.positional-type{background:rgba(85,153,255,.08);color:var(--blue);border:1px solid rgba(85,153,255,.3)}
+.type-badge.subcommand-type{background:rgba(255,80,80,.08);color:#ff8888;border:1px solid rgba(255,80,80,.3)}
+.arg-name-preview{color:var(--text-dim);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.err-dot{width:6px;height:6px;background:var(--red);border-radius:50%;flex-shrink:0;display:none}
+.arg-card-actions{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.chevron{transition:transform .2s;font-size:10px;color:var(--text-muted)}
+.chevron.open{transform:rotate(180deg)}
+.arg-card-body{padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.arg-card-body .field-group{margin-bottom:0}
+.arg-card-body .field-group.full{grid-column:1/-1}
+.arg-card-body.collapsed{display:none}
+
+/* Type grid */
+.type-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.type-btn{padding:5px 4px;background:var(--bg3);border:1px solid var(--border);color:var(--text-dim);font-family:'JetBrains Mono',monospace;font-size:10px;cursor:pointer;border-radius:2px;text-align:center;transition:all .1s}
+.type-btn:hover{border-color:var(--border-hi);color:var(--text)}
+.type-btn.active-flag{border-color:var(--green-dim);color:var(--green);background:rgba(57,255,20,.06)}
+.type-btn.active-option{border-color:rgba(255,179,0,.4);color:var(--amber);background:rgba(255,179,0,.06)}
+.type-btn.active-positional{border-color:rgba(85,153,255,.4);color:var(--blue);background:rgba(85,153,255,.06)}
+.type-btn.active-subcommand{border-color:rgba(255,80,80,.4);color:#ff8888;background:rgba(255,80,80,.06)}
+
+/* AI button */
+.ai-row{display:flex;gap:6px;align-items:flex-start}
+.ai-row input,.ai-row textarea{flex:1}
+.btn-ai{flex-shrink:0;padding:7px 9px;background:rgba(57,255,20,.05);border:1px solid var(--green-dim);color:var(--green);font-family:'JetBrains Mono',monospace;font-size:10px;cursor:pointer;border-radius:var(--r);transition:all .15s;white-space:nowrap}
+.btn-ai:hover{background:rgba(57,255,20,.12)}
+.btn-ai:disabled{opacity:.4;cursor:not-allowed}
+.btn-ai.loading{animation:ai-pulse .7s ease-in-out infinite}
+@keyframes ai-pulse{0%,100%{opacity:.5}50%{opacity:1}}
+
+/* Validation bar */
+.validation-bar{padding:7px 16px;border-bottom:1px solid var(--border);font-size:10px;display:flex;align-items:center;gap:8px;min-height:33px;background:var(--bg1);flex-shrink:0;flex-wrap:wrap;overflow:hidden}
+.val-ok{color:var(--green)}
+.val-err{color:var(--red)}
+.val-sep{color:var(--text-muted)}
+
+/* Preview */
+.preview-toolbar{padding:9px 16px;border-bottom:1px solid var(--border);background:var(--bg1);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.preview-tabs{display:flex;gap:2px}
+.tab{padding:5px 13px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;color:var(--text-dim);border-bottom:2px solid transparent;transition:all .15s}
+.tab.active{color:var(--green);border-bottom-color:var(--green)}
+.tab:hover:not(.active){color:var(--text)}
+.toolbar-actions{display:flex;gap:6px}
+.preview-pane{flex:1;overflow:hidden}
+.pane{display:none;height:100%}
+.pane.active{display:flex;flex-direction:column}
+.terminal-window{flex:1;overflow:hidden;display:flex;flex-direction:column;margin:14px;border:1px solid var(--border);border-radius:4px;background:#050505}
+.terminal-titlebar{padding:7px 12px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;flex-shrink:0}
+.term-dot{width:9px;height:9px;border-radius:50%}
+.term-dot.r{background:#ff5f56}.term-dot.y{background:#ffbd2e}.term-dot.g{background:#27c93f}
+.term-title{font-size:10px;color:var(--text-dim);margin-left:6px;letter-spacing:.05em}
+.terminal-body{flex:1;overflow-y:auto;padding:14px;font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.7;white-space:pre;color:#b8b8b8}
+.terminal-body::-webkit-scrollbar{width:4px}
+.terminal-body::-webkit-scrollbar-thumb{background:#222}
+.terminal-body .prompt{color:var(--green)}.terminal-body .cmd{color:var(--text)}
+.terminal-body .sh{color:var(--amber)}.terminal-body .fl{color:var(--green)}.terminal-body .pos{color:var(--blue)}
+.code-pane-body{flex:1;overflow-y:auto;padding:14px}
+.code-pane-body::-webkit-scrollbar{width:4px}
+.code-pane-body::-webkit-scrollbar-thumb{background:var(--border)}
+.code-block{background:#050505;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.code-block-hdr{display:flex;justify-content:space-between;align-items:center;padding:7px 14px;background:var(--bg2);border-bottom:1px solid var(--border);font-size:10px;color:var(--text-dim);letter-spacing:.1em;text-transform:uppercase}
+.code-content{padding:14px;font-size:12px;line-height:1.65;white-space:pre;overflow-x:auto;color:#b8b8b8}
+.kw{color:#c792ea}.fn{color:#82aaff}.str{color:#c3e88d}.num{color:#f78c6c}.cmt{color:#546e7a;font-style:italic}.cls{color:#ffcb6b}
+
+/* Modals */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:500;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--bg1);border:1px solid var(--border-hi);border-radius:4px;width:640px;max-width:95vw;max-height:82vh;display:flex;flex-direction:column}
+.modal-hdr{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:12px;font-weight:700;color:var(--green);letter-spacing:.08em;text-transform:uppercase}
+.modal-body{padding:18px;overflow-y:auto;flex:1}
+.modal-ftr{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.modal-body textarea{min-height:260px;font-size:11px;line-height:1.6}
+.hint{font-size:10px;color:var(--text-muted);margin-bottom:12px;line-height:1.75}
+.hint code{color:var(--amber);background:var(--bg3);padding:1px 5px;border-radius:2px}
+.share-row{display:flex;gap:8px;margin-top:10px}
+.share-row input{flex:1;font-size:11px;color:var(--text-dim)}
+.share-note{font-size:10px;color:var(--text-muted);margin-top:10px;line-height:1.75}
+
+/* Toast */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--bg2);border:1px solid var(--green-dim);color:var(--green);font-family:'JetBrains Mono',monospace;font-size:12px;padding:11px 16px;border-radius:var(--r);box-shadow:0 0 20px rgba(57,255,20,.12);transform:translateY(16px);opacity:0;transition:all .22s;z-index:1000;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.error{border-color:rgba(255,59,59,.5);color:var(--red);box-shadow:0 0 20px rgba(255,59,59,.1)}
+
+/* Empty state */
+.empty-state{text-align:center;padding:36px 20px;color:var(--text-muted);font-size:11px;line-height:2}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo">&gt;_</div>
+    <div class="title-text">
+      <h1>CLI Menu Designer</h1>
+      <p>v2.0 &mdash; argparse designer + AI</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="badge" id="argCountBadge">0 ARGS</div>
+    <div class="badge green" id="validBadge">VALID</div>
+    <button class="btn blue" onclick="openImport()">&#8593; Import .py</button>
+    <button class="btn amber" onclick="openShare()">&#11041; Share</button>
+  </div>
+</header>
+
+<div class="workspace">
+
+  <!-- LEFT -->
+  <div class="left-panel">
+    <div class="panel-header">
+      <div class="panel-header-left"><div class="dot"></div> PROGRAM CONFIG</div>
+    </div>
+    <div class="validation-bar" id="validationBar"><span class="val-ok">&#10003; No issues detected</span></div>
+    <div class="panel-content">
+
+      <div class="field-group">
+        <div class="field-label">Program name <span class="req">*</span></div>
+        <input type="text" id="progName" value="mycli" placeholder="mycli" oninput="scheduleUpdate()">
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Description</div>
+        <div class="ai-row">
+          <textarea id="progDesc" placeholder="A sample CLI tool" oninput="scheduleUpdate()">A sample CLI tool</textarea>
+          <button class="btn-ai" id="aiDescBtn" onclick="aiGenerateDesc()" title="AI: generate description">&#10022; AI</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Usage override <span style="color:var(--text-muted)">(optional)</span></div>
+        <input type="text" id="progUsage" placeholder="%(prog)s [options] input" oninput="scheduleUpdate()">
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">Terminal width &mdash; <span id="widthDisplay" style="color:var(--green)">80</span></div>
+        <input type="range" id="termWidth" min="40" max="200" value="80" oninput="document.getElementById('widthDisplay').textContent=this.value;scheduleUpdate()">
+      </div>
+
+      <div class="collapsible-toggle" onclick="toggleCollapsible(this)">
+        <span class="chev">&#9658;</span> ADVANCED OPTIONS
+      </div>
+      <div class="collapsible-body">
+        <div class="field-group">
+          <div class="field-label">Epilog (shown after help)</div>
+          <textarea id="progEpilog" placeholder="Examples:&#10;  %(prog)s -v input.txt" oninput="scheduleUpdate()"></textarea>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Formatter</div>
+          <select id="progFormatter" onchange="scheduleUpdate()">
+            <option value="default">Default</option>
+            <option value="raw">RawDescription</option>
+            <option value="rawArgs">RawTextHelpFormatter</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <div class="field-label">Add --version flag</div>
+          <div class="toggle-row">
+            <label class="toggle"><input type="checkbox" id="addVersion" onchange="versionToggle()"><span class="toggle-track"></span></label>
+            <span class="toggle-label">auto-generate version argument</span>
+          </div>
+        </div>
+        <div class="field-group" id="versionValRow" style="display:none">
+          <div class="field-label">Version string</div>
+          <input type="text" id="versionVal" value="1.0.0" oninput="scheduleUpdate()">
+        </div>
+      </div>
+
+      <div class="section-divider"><span>Arguments</span></div>
+      <div id="argsList" class="args-list"></div>
+      <button class="btn-add" onclick="addArg()">+ Add Argument</button>
+
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right-panel">
+    <div class="preview-toolbar">
+      <div class="preview-tabs">
+        <div class="tab active" onclick="switchTab('terminal',this)">Terminal</div>
+        <div class="tab" onclick="switchTab('code',this)">Python Code</div>
+        <div class="tab" onclick="switchTab('json',this)">JSON Schema</div>
+      </div>
+      <div class="toolbar-actions">
+        <button class="btn" onclick="copyOutput()">Copy</button>
+        <button class="btn primary" onclick="downloadOutput()">&#8595; Export</button>
+      </div>
+    </div>
+    <div class="preview-pane">
+      <div class="pane active" id="pane-terminal">
+        <div class="terminal-window">
+          <div class="terminal-titlebar">
+            <div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div>
+            <span class="term-title" id="termTitle">mycli --help</span>
+          </div>
+          <div class="terminal-body" id="termPreview"></div>
+        </div>
+      </div>
+      <div class="pane" id="pane-code">
+        <div class="code-pane-body">
+          <div class="code-block">
+            <div class="code-block-hdr"><span id="codeFilename">mycli.py</span><span style="color:var(--green-dim)">Python 3</span></div>
+            <div class="code-content" id="codePreview"></div>
+          </div>
+        </div>
+      </div>
+      <div class="pane" id="pane-json">
+        <div class="code-pane-body">
+          <div class="code-block">
+            <div class="code-block-hdr"><span>schema.json</span><span style="color:var(--amber)">JSON Schema</span></div>
+            <div class="code-content" id="jsonPreview"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title">Import Python CLI</span>
+      <button class="btn-icon" onclick="closeImport()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="hint">
+        Paste your existing Python file. The parser extracts <code>ArgumentParser()</code> settings and all <code>add_argument()</code> calls automatically.
+      </div>
+      <textarea id="importCode" placeholder="import argparse&#10;&#10;def main():&#10;    parser = argparse.ArgumentParser(prog='mytool', description='...')&#10;    parser.add_argument('-v', '--verbose', action='store_true', help='...')&#10;    ..."></textarea>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn" onclick="closeImport()">Cancel</button>
+      <button class="btn primary" onclick="doImport()">&#10022; Parse &amp; Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal-overlay" id="shareModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span class="modal-title">Share / Save Session</span>
+      <button class="btn-icon" onclick="closeShare()">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div class="hint">Your entire design is encoded in this URL. Share it or bookmark it &mdash; anyone with the link can open your schema instantly. Your session also auto-saves to <code>localStorage</code> on every change.</div>
+      <div class="share-row">
+        <input type="text" id="shareUrl" readonly>
+        <button class="btn primary" onclick="copyShareUrl()">Copy URL</button>
+      </div>
+      <div class="share-note">&#10003; Auto-saved to local storage &mdash; your work persists across page refreshes automatically.</div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn" onclick="clearSession()">Clear session</button>
+      <button class="btn" onclick="closeShare()">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+var args = [];
+var activeTab = "terminal";
+var updateTimer = null;
+var validationErrors = [];
+
+function uid() { return Math.random().toString(36).slice(2,8); }
+
+// ═══════════════════════════════════════
+//  SESSION — INIT / SAVE / RESTORE
+// ═══════════════════════════════════════
+function init() {
+  var loaded = false;
+  if (location.hash && location.hash.length > 1) {
+    try { applySession(JSON.parse(atob(location.hash.slice(1)))); loaded = true; } catch(e) {}
+  }
+  if (!loaded) {
+    try {
+      var saved = localStorage.getItem("cli_designer_v2");
+      if (saved) { applySession(JSON.parse(saved)); loaded = true; }
+    } catch(e) {}
+  }
+  if (!loaded) {
+    args = [{ id:uid(), name:"verbose", flags:"-v, --verbose", help:"Enable verbose output", type:"flag", required:false, default:"", choices:"", metavar:"", dest:"" }];
+  }
+  renderArgs();
+  updateAll();
+}
+
+function applySession(d) {
+  if (d.progName) document.getElementById("progName").value = d.progName;
+  if (d.progDesc) document.getElementById("progDesc").value = d.progDesc;
+  if (d.progUsage) document.getElementById("progUsage").value = d.progUsage;
+  if (d.termWidth) { document.getElementById("termWidth").value = d.termWidth; document.getElementById("widthDisplay").textContent = d.termWidth; }
+  if (d.progEpilog) document.getElementById("progEpilog").value = d.progEpilog;
+  if (d.progFormatter) document.getElementById("progFormatter").value = d.progFormatter;
+  if (d.addVersion) { document.getElementById("addVersion").checked = true; document.getElementById("versionValRow").style.display = "block"; }
+  if (d.versionVal) document.getElementById("versionVal").value = d.versionVal;
+  args = (d.args || []).map(function(a) {
+    return { id:uid(), name:a.name||"", flags:a.flags||"", help:a.help||"", type:a.type||"flag", required:!!a.required, default:a.default||"", choices:a.choices||"", metavar:a.metavar||"", dest:a.dest||"" };
+  });
+}
+
+function collectSession() {
+  return {
+    progName: document.getElementById("progName").value,
+    progDesc: document.getElementById("progDesc").value,
+    progUsage: document.getElementById("progUsage").value,
+    termWidth: document.getElementById("termWidth").value,
+    progEpilog: document.getElementById("progEpilog").value,
+    progFormatter: document.getElementById("progFormatter").value,
+    addVersion: document.getElementById("addVersion").checked,
+    versionVal: document.getElementById("versionVal").value,
+    args: args.map(function(a) { return { name:a.name, flags:a.flags, help:a.help, type:a.type, required:a.required, default:a.default, choices:a.choices, metavar:a.metavar, dest:a.dest }; })
+  };
+}
+
+function saveSession() {
+  try { localStorage.setItem("cli_designer_v2", JSON.stringify(collectSession())); } catch(e) {}
+}
+
+function clearSession() {
+  try { localStorage.removeItem("cli_designer_v2"); } catch(e) {}
+  location.hash = "";
+  closeShare();
+  showToast("Session cleared");
+}
+
+// ═══════════════════════════════════════
+//  SHARE
+// ═══════════════════════════════════════
+function openShare() {
+  var encoded = btoa(unescape(encodeURIComponent(JSON.stringify(collectSession()))));
+  var url = location.origin + location.pathname + "#" + encoded;
+  document.getElementById("shareUrl").value = url;
+  document.getElementById("shareModal").classList.add("open");
+}
+function closeShare() { document.getElementById("shareModal").classList.remove("open"); }
+function copyShareUrl() {
+  navigator.clipboard.writeText(document.getElementById("shareUrl").value).then(function() {
+    showToast("&#10003; Share URL copied!");
+    closeShare();
+  });
+}
+
+// ═══════════════════════════════════════
+//  IMPORT PYTHON
+// ═══════════════════════════════════════
+function openImport() { document.getElementById("importCode").value = ""; document.getElementById("importModal").classList.add("open"); }
+function closeImport() { document.getElementById("importModal").classList.remove("open"); }
+
+function doImport() {
+  var code = document.getElementById("importCode").value;
+  if (!code.trim()) { showToast("Paste some Python code first", true); return; }
+  var imported = parsePythonCLI(code);
+  if (imported.prog) document.getElementById("progName").value = imported.prog;
+  if (imported.description) document.getElementById("progDesc").value = imported.description;
+  if (imported.epilog) document.getElementById("progEpilog").value = imported.epilog;
+  if (imported.args.length > 0) {
+    args = imported.args;
+    renderArgs(); updateAll(); closeImport();
+    showToast("&#10003; Imported " + imported.args.length + " argument" + (imported.args.length===1?"":"s"));
+  } else {
+    showToast("No add_argument() calls found", true);
+  }
+}
+
+function parsePythonCLI(code) {
+  var result = { prog:"", description:"", epilog:"", args:[] };
+  var apM = code.match(/ArgumentParser\s*\(([\s\S]*?)\)/);
+  if (apM) {
+    var b = apM[1];
+    var pm = b.match(/prog\s*=\s*["']([^"']+)["']/); if (pm) result.prog = pm[1];
+    var dm = b.match(/description\s*=\s*["']([^"']+)["']/); if (dm) result.description = dm[1];
+    var em = b.match(/epilog\s*=\s*["']([^"']+)["']/); if (em) result.epilog = em[1];
+  }
+  var re = /add_argument\s*\(([\s\S]*?)\)(?=\s*[\n\r#]|\s*parser|\s*args)/g;
+  var m;
+  // fallback: match greedily with balanced-enough heuristic
+  var addArgRe = /\.add_argument\s*\(([^)]+)\)/g;
+  while ((m = addArgRe.exec(code)) !== null) {
+    var a = parseAddArgBlock(m[1]);
+    if (a) result.args.push(a);
+  }
+  return result;
+}
+
+function parseAddArgBlock(block) {
+  var strRe = /["']([^"']+)["']/g, flagStrings = [], sm;
+  while ((sm = strRe.exec(block)) !== null) {
+    var before = block.slice(0, sm.index).replace(/\s/g,"");
+    if (before.endsWith("=")) break;
+    flagStrings.push(sm[1]);
+  }
+  if (!flagStrings.length) return null;
+  var isPos = !flagStrings[0].startsWith("-");
+  var isFlag = /action\s*=\s*["']store_true["']/.test(block) || /action\s*=\s*["']store_false["']/.test(block);
+  var helpM = block.match(/help\s*=\s*["']([^"']+)["']/);
+  var defM = block.match(/default\s*=\s*["']?([^"',\n)]+)["']?/);
+  var metaM = block.match(/metavar\s*=\s*["']([^"']+)["']/);
+  var destM = block.match(/dest\s*=\s*["']([^"']+)["']/);
+  var req = /required\s*=\s*True/.test(block);
+  var choicesM = block.match(/choices\s*=\s*\[([^\]]+)\]/);
+  var choices = choicesM ? choicesM[1].replace(/["']/g,"").split(",").map(function(s){return s.trim();}).join(", ") : "";
+  var name = isPos ? flagStrings[0] : (destM ? destM[1] : flagStrings[flagStrings.length-1].replace(/^-+/,"").replace(/-/g,"_"));
+  var flags = isPos ? "" : flagStrings.join(", ");
+  var type = isPos ? "positional" : isFlag ? "flag" : "option";
+  return { id:uid(), name:name, flags:flags, help:helpM?helpM[1]:"", type:type, required:req, default:defM?defM[1].trim():"", choices:choices, metavar:metaM?metaM[1]:"", dest:destM?destM[1]:"" };
+}
+
+// ═══════════════════════════════════════
+//  VALIDATION
+// ═══════════════════════════════════════
+function validate() {
+  var errors = [], seenFlags = {}, seenDest = {};
+  if (!document.getElementById("progName").value.trim()) errors.push({ global:true, msg:"Program name is required" });
+  args.forEach(function(arg, i) {
+    arg._errors = [];
+    if (!arg.name && !arg.flags) arg._errors.push("Missing name or flags");
+    if (arg.flags && arg.type !== "positional") {
+      arg.flags.split(",").forEach(function(f) {
+        f = f.trim();
+        if (f && !f.startsWith("-")) arg._errors.push('"'+f+'" should start with -');
+        if (f) {
+          if (seenFlags[f] !== undefined) arg._errors.push('Duplicate flag "'+f+'" (also on #'+(seenFlags[f]+1)+')');
+          else seenFlags[f] = i;
+        }
+      });
+    }
+    var dest = arg.dest || arg.name;
+    if (dest) {
+      if (seenDest[dest] !== undefined) arg._errors.push('Duplicate dest "'+dest+'" (also on #'+(seenDest[dest]+1)+')');
+      else seenDest[dest] = i;
+    }
+    if (arg.type === "flag" && arg.metavar) arg._errors.push("Flags cannot have metavar");
+    if (arg._errors.length) errors.push({ argIdx:i, label:arg.flags||arg.name||"arg "+(i+1), msgs:arg._errors });
+  });
+  validationErrors = errors;
+  renderValidationBar();
+}
+
+function renderValidationBar() {
+  var bar = document.getElementById("validationBar");
+  var badge = document.getElementById("validBadge");
+  if (!validationErrors.length) {
+    bar.innerHTML = '<span class="val-ok">&#10003; No issues detected</span>';
+    badge.textContent = "VALID"; badge.className = "badge green";
+  } else {
+    var parts = validationErrors.slice(0,4).map(function(e) {
+      var msg = e.global ? e.msg : "#"+(e.argIdx+1)+" "+e.msgs[0];
+      return '<span class="val-err">&#9888; '+esc(msg)+'</span>';
+    });
+    if (validationErrors.length > 4) parts.push('<span style="color:var(--text-muted)">+' + (validationErrors.length-4)+' more</span>');
+    bar.innerHTML = parts.join('<span class="val-sep"> &middot; </span>');
+    badge.textContent = validationErrors.length+" ERR"; badge.className = "badge red";
+  }
+  args.forEach(function(arg) {
+    var card = document.querySelector('.arg-card[data-id="'+arg.id+'"]');
+    if (!card) return;
+    if (arg._errors && arg._errors.length) { card.classList.add("has-error"); var d = card.querySelector(".err-dot"); if(d) d.style.display="block"; }
+    else { card.classList.remove("has-error"); var d = card.querySelector(".err-dot"); if(d) d.style.display="none"; }
+  });
+}
+
+// ═══════════════════════════════════════
+//  AI
+// ═══════════════════════════════════════
+async function callClaude(prompt) {
+  var res = await fetch("https://api.anthropic.com/v1/messages", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:1000, messages:[{role:"user",content:prompt}] })
+  });
+  if (!res.ok) throw new Error("API "+res.status);
+  var data = await res.json();
+  return data.content.map(function(b){return b.text||"";}).join("").trim();
+}
+
+async function aiGenerateDesc() {
+  var btn = document.getElementById("aiDescBtn");
+  var prog = document.getElementById("progName").value || "mycli";
+  var summary = args.filter(function(a){return a.name||a.flags;}).map(function(a){return (a.flags||a.name)+" ("+a.type+"): "+a.help;}).join("\n");
+  btn.disabled=true; btn.classList.add("loading"); btn.textContent="...";
+  try {
+    var text = await callClaude(
+      'Write a concise one-sentence description for a CLI tool named "'+prog+'". '+
+      (summary?'Its arguments are:\n'+summary+'\n\n':'')+
+      'Output ONLY the description text, no quotes, no extra commentary.'
+    );
+    document.getElementById("progDesc").value = text;
+    scheduleUpdate();
+    showToast("&#10022; AI description generated");
+  } catch(e) { showToast("AI failed: "+e.message, true); }
+  btn.disabled=false; btn.classList.remove("loading"); btn.textContent="&#10022; AI";
+}
+
+async function aiGenerateHelp(argId) {
+  var arg = args.find(function(a){return a.id===argId;});
+  if (!arg) return;
+  var btn = document.getElementById("aih-"+argId);
+  if (!btn) return;
+  var prog = document.getElementById("progName").value || "mycli";
+  btn.disabled=true; btn.classList.add("loading"); btn.textContent="...";
+  try {
+    var text = await callClaude(
+      'Write a concise argparse help string (max 60 chars, no trailing period) for:\n'+
+      '- Program: '+prog+'\n- Flags: '+(arg.flags||arg.name)+'\n- Type: '+arg.type+
+      (arg.choices?'\n- Choices: '+arg.choices:'')+
+      '\nOutput ONLY the help text.'
+    );
+    var inp = document.getElementById(arg.id+"-help");
+    if (inp) { inp.value=text; readArgs(); scheduleUpdate(); }
+    showToast("&#10022; Help text generated");
+  } catch(e) { showToast("AI failed: "+e.message, true); }
+  btn.disabled=false; btn.classList.remove("loading"); btn.textContent="&#10022;";
+}
+
+// ═══════════════════════════════════════
+//  ARG CRUD
+// ═══════════════════════════════════════
+function addArg() {
+  args.push({ id:uid(), name:"", flags:"", help:"", type:"flag", required:false, default:"", choices:"", metavar:"", dest:"" });
+  renderArgs(); scheduleUpdate();
+}
+function removeArg(id) { args=args.filter(function(a){return a.id!==id;}); renderArgs(); scheduleUpdate(); }
+function duplicateArg(id) {
+  var src=args.find(function(a){return a.id===id;}); if(!src) return;
+  var copy=Object.assign({},src,{id:uid()});
+  args.splice(args.findIndex(function(a){return a.id===id;})+1,0,copy);
+  renderArgs(); scheduleUpdate();
+}
+function readArgs() {
+  args.forEach(function(arg) {
+    function g(s){var el=document.getElementById(arg.id+"-"+s);return el?el.value:(arg[s]||"");}
+    function gc(s){var el=document.getElementById(arg.id+"-"+s);return el?el.checked:!!arg[s];}
+    arg.name=g("name"); arg.flags=g("flags"); arg.help=g("help");
+    arg.default=g("default"); arg.choices=g("choices"); arg.metavar=g("metavar"); arg.dest=g("dest");
+    arg.required=gc("required");
+  });
+}
+function setType(id, type) { readArgs(); var a=args.find(function(x){return x.id===id;}); if(a) a.type=type; renderArgs(); scheduleUpdate(); }
+function readAndUpdate() { readArgs(); scheduleUpdate(); }
+
+// ═══════════════════════════════════════
+//  RENDER ARGS (pure DOM, no innerHTML injection)
+// ═══════════════════════════════════════
+function mk(tag, cls, txt) { var el=document.createElement(tag); if(cls) el.className=cls; if(txt!==undefined) el.textContent=txt; return el; }
+function mkInp(id, val, ph) { var el=mk("input"); el.type="text"; el.id=id; el.value=val||""; el.placeholder=ph||""; el.addEventListener("input",readAndUpdate); return el; }
+function mkField(label, inp, full) { var fg=mk("div","field-group"+(full?" full":"")); fg.appendChild(mk("div","field-label",label)); fg.appendChild(inp); return fg; }
+
+function renderArgs() {
+  var list=document.getElementById("argsList");
+  list.innerHTML="";
+  if (!args.length) { var e=mk("div","empty-state","No arguments yet. Click + Add Argument to start."); list.appendChild(e); return; }
+  args.forEach(function(arg, i) {
+    var card=mk("div","arg-card"); card.dataset.id=arg.id;
+    // header
+    var hdr=mk("div","arg-card-header"); hdr.addEventListener("click",function(){toggleCard(arg.id);});
+    var ttl=mk("div","arg-card-title");
+    var handle=mk("span","drag-handle","⠿"); handle.title="Drag to reorder";
+    var num=mk("span","arg-num","#"+(i+1));
+    var badge=mk("span","type-badge "+arg.type+"-type",arg.type);
+    var preview=mk("span","arg-name-preview",arg.flags||arg.name||"unnamed");
+    var errDot=mk("span","err-dot"); errDot.style.display="none";
+    ttl.append(handle,num,badge,preview,errDot);
+    var acts=mk("div","arg-card-actions");
+    var dup=mk("button","btn-icon","⎘"); dup.title="Duplicate"; dup.addEventListener("click",function(e){e.stopPropagation();duplicateArg(arg.id);});
+    var del=mk("button","btn-icon danger","✕"); del.title="Remove"; del.addEventListener("click",function(e){e.stopPropagation();removeArg(arg.id);});
+    var chev=mk("span","chevron open","▾"); chev.id="chev-"+arg.id;
+    acts.append(dup,del,chev); hdr.append(ttl,acts);
+    // body
+    var body=mk("div","arg-card-body"); body.id="body-"+arg.id;
+    body.appendChild(mkField("Name / dest", mkInp(arg.id+"-name",arg.name,"verbose")));
+    body.appendChild(mkField("Flags / positional", mkInp(arg.id+"-flags",arg.flags,"-v, --verbose")));
+    // type grid
+    var tfg=mk("div","field-group full"); tfg.appendChild(mk("div","field-label","Type"));
+    var grid=mk("div","type-grid");
+    ["flag","option","positional","subcommand"].forEach(function(t) {
+      var b=mk("button","type-btn"+(arg.type===t?" active-"+t:""),t);
+      b.addEventListener("click",function(){setType(arg.id,t);});
+      grid.appendChild(b);
+    });
+    tfg.appendChild(grid); body.appendChild(tfg);
+    // help + AI button
+    var hfg=mk("div","field-group full"); hfg.appendChild(mk("div","field-label","Help text"));
+    var hrow=mk("div","ai-row");
+    var hinp=mkInp(arg.id+"-help",arg.help,"Enable verbose output");
+    var aib=mk("button","btn-ai","✦"); aib.id="aih-"+arg.id; aib.title="AI: suggest help text";
+    aib.addEventListener("click",function(){aiGenerateHelp(arg.id);});
+    hrow.append(hinp,aib); hfg.appendChild(hrow); body.appendChild(hfg);
+    body.appendChild(mkField("Default value", mkInp(arg.id+"-default",arg.default,"None")));
+    body.appendChild(mkField("Metavar", mkInp(arg.id+"-metavar",arg.metavar,"FILE")));
+    body.appendChild(mkField("Choices (comma-sep)", mkInp(arg.id+"-choices",arg.choices,"a, b, c")));
+    body.appendChild(mkField("Dest override", mkInp(arg.id+"-dest",arg.dest,"auto")));
+    // required toggle
+    var rfg=mk("div","field-group full"); var trow=mk("div","toggle-row");
+    var lbl=mk("label","toggle"); var chk=mk("input"); chk.type="checkbox"; chk.id=arg.id+"-required"; chk.checked=!!arg.required;
+    chk.addEventListener("change",readAndUpdate);
+    var track=mk("span","toggle-track"); lbl.append(chk,track);
+    trow.append(lbl,mk("span","toggle-label","Required")); rfg.appendChild(trow); body.appendChild(rfg);
+    card.append(hdr,body); list.appendChild(card);
+  });
+  document.getElementById("argCountBadge").textContent=args.length+" ARG"+(args.length===1?"":"S");
+}
+
+function toggleCard(id) {
+  var b=document.getElementById("body-"+id); var c=document.getElementById("chev-"+id);
+  if(b) b.classList.toggle("collapsed"); if(c) c.classList.toggle("open");
+}
+
+// ═══════════════════════════════════════
+//  UPDATE PIPELINE
+// ═══════════════════════════════════════
+function scheduleUpdate() { clearTimeout(updateTimer); updateTimer=setTimeout(updateAll,80); }
+function updateAll() {
+  readArgs(); validate();
+  updateTerminalPreview(); updateCodePreview(); updateJsonPreview();
+  var name=document.getElementById("progName").value||"mycli";
+  document.getElementById("termTitle").textContent=name+" --help";
+  document.getElementById("codeFilename").textContent=name.replace(/\s+/g,"_")+".py";
+  saveSession();
+}
+
+// ═══════════════════════════════════════
+//  TERMINAL PREVIEW
+// ═══════════════════════════════════════
+function updateTerminalPreview() {
+  var prog=document.getElementById("progName").value||"mycli";
+  var desc=document.getElementById("progDesc").value;
+  var usage=document.getElementById("progUsage").value;
+  var epilog=document.getElementById("progEpilog").value;
+  var width=parseInt(document.getElementById("termWidth").value)||80;
+  var hasVer=document.getElementById("addVersion").checked;
+  var out='<span class="prompt">$ </span><span class="cmd">'+esc(prog)+' --help</span>\n\n';
+  var u=usage||buildUsage(prog,args,hasVer);
+  out+='<span class="sh">usage:</span> <span class="cmd">'+esc(u)+'</span>\n\n';
+  if(desc) out+=wrapText(esc(desc),width)+"\n\n";
+  var pos=args.filter(function(a){return a.type==="positional";});
+  if(pos.length){out+='<span class="sh">positional arguments:</span>\n';pos.forEach(function(a){out+=fmtLine("  "+esc(a.name||"ARG"),esc(a.help),width);});out+="\n";}
+  out+='<span class="sh">options:</span>\n';
+  out+=fmtLine('  <span class="fl">-h, --help</span>',"show this help message and exit",width);
+  if(hasVer) out+=fmtLine('  <span class="fl">-V, --version</span>',"show program version and exit",width);
+  args.filter(function(a){return a.type!=="positional"&&a.type!=="subcommand";}).forEach(function(a){
+    if(!a.flags&&!a.name) return;
+    var fs=a.flags||"--"+a.name;
+    var left='  <span class="fl">'+esc(fs)+'</span>';
+    if(a.type==="option"){var mv=a.metavar||(a.dest||a.name||"VALUE").toUpperCase();left+=' <span class="pos">'+esc(mv)+'</span>';}
+    var h2=esc(a.help);
+    if(a.choices) h2+=" {"+esc(a.choices.split(",").map(function(s){return s.trim();}).join(","))+"}";
+    if(a.default) h2+=" (default: "+esc(a.default)+")";
+    if(a.required) h2+=" [required]";
+    out+=fmtLine(left,h2,width);
+  });
+  var subs=args.filter(function(a){return a.type==="subcommand";});
+  if(subs.length){out+='\n<span class="sh">subcommands:</span>\n';subs.forEach(function(a){if(a.name) out+=fmtLine('  <span class="cmd">'+esc(a.name)+'</span>',esc(a.help),width);});}
+  if(epilog) out+="\n"+wrapText(esc(epilog),width);
+  document.getElementById("termPreview").innerHTML=out;
+}
+
+function buildUsage(prog,args,hasVer){
+  var u=prog; if(hasVer) u+=" [-V]"; u+=" [-h]";
+  args.forEach(function(a){
+    if(!a.flags&&!a.name) return;
+    if(a.type==="flag") u+=" ["+(a.flags||"--"+a.name).split(",")[0].trim()+"]";
+    else if(a.type==="option"){var mv=a.metavar||(a.name||"VAL").toUpperCase();var f=(a.flags||"--"+a.name).split(",")[0].trim();u+=a.required?" "+f+" "+mv:" ["+f+" "+mv+"]";}
+    else if(a.type==="positional") u+=" "+(a.name||"ARG");
+    else if(a.type==="subcommand") u+=" {"+(a.name||"cmd")+"}";
+  }); return u;
+}
+
+function fmtLine(left,help,width){
+  var col=Math.min(28,Math.floor(width*0.38));
+  var indent=Array(col+3).join(" ");
+  var plain=left.replace(/<[^>]+>/g,"");
+  var rw=Math.max(10,width-col-4);
+  var words=(help||"").split(" ");
+  var lines=[""];
+  words.forEach(function(w){
+    var cur=lines[lines.length-1];
+    if((cur+" "+w).trim().length<=rw) lines[lines.length-1]=(cur+" "+w).trim();
+    else lines.push(w);
+  });
+  var pad=plain.length>=col+2?"\n"+indent:Array(col+3-plain.length).join(" ");
+  return left+(plain.length>=col+2?"\n"+indent:pad)+lines.join("\n"+indent)+"\n";
+}
+
+function wrapText(text,width){
+  var words=text.split(" ");var lines=[""];var col=0;
+  words.forEach(function(w){if(col+w.length+1>width&&col>0){lines.push("");col=0;}lines[lines.length-1]+=(col>0?" ":"")+w;col+=w.length+1;});
+  return lines.join("\n");
+}
+
+function esc(s){return(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+// ═══════════════════════════════════════
+//  CODE PREVIEW
+// ═══════════════════════════════════════
+function h(cls,text){return '<span class="'+cls+'">'+esc(text)+'</span>';}
+
+function updateCodePreview(){
+  var prog=document.getElementById("progName").value||"mycli";
+  var desc=document.getElementById("progDesc").value||"";
+  var usage=document.getElementById("progUsage").value||"";
+  var epilog=document.getElementById("progEpilog").value||"";
+  var width=document.getElementById("termWidth").value||80;
+  var formatter=document.getElementById("progFormatter").value;
+  var hasVer=document.getElementById("addVersion").checked;
+  var verVal=document.getElementById("versionVal").value||"1.0.0";
+  var fmtMap={default:"argparse.HelpFormatter",raw:"argparse.RawDescriptionHelpFormatter",rawArgs:"argparse.RawTextHelpFormatter"};
+  function q(s){return h("str",'"'+s.replace(/\\/g,"\\\\").replace(/"/g,'\\"').replace(/\n/g,"\\n")+'"');}
+  var L=[];
+  L.push(h("kw","import")+" "+h("fn","argparse"));L.push("");L.push("");
+  L.push(h("kw","def")+" "+h("fn","main")+"():");
+  L.push("    parser = "+h("cls","argparse")+"."+h("fn","ArgumentParser")+"(");
+  L.push("        prog="+q(prog)+",");
+  L.push("        description="+q(desc)+",");
+  if(usage) L.push("        usage="+q(usage)+",");
+  if(epilog) L.push("        epilog="+q(epilog)+",");
+  if(formatter!=="default"||parseInt(width)!==80) L.push("        formatter_class="+h("kw","lambda")+" prog: "+h("cls",fmtMap[formatter])+"(prog, width="+h("num",width)+"),");
+  L.push("    )");L.push("");
+  if(hasVer){L.push("    parser."+h("fn","add_argument")+"(");L.push("        "+h("str","'-V'")+", "+h("str",'"--version"')+",");L.push("        action="+h("str",'"version"')+",");L.push("        version="+q("%(prog)s "+verVal));L.push("    )");}
+  args.forEach(function(arg){
+    if(!arg.flags&&!arg.name) return;
+    L.push("    parser."+h("fn","add_argument")+"(");
+    if(arg.type==="positional") L.push("        "+q(arg.name||"arg")+",");
+    else { var parts=(arg.flags||"--"+arg.name).split(",").map(function(f){return h("str",'"'+f.trim()+'"');}); L.push("        "+parts.join(", ")+","); }
+    if(arg.type==="flag") L.push("        action="+h("str",'"store_true"')+",");
+    else {
+      if(arg.choices){var cs=arg.choices.split(",").map(function(c){return h("str",'"'+c.trim()+'"');});L.push("        choices=["+cs.join(", ")+"],");}
+      if(arg.metavar) L.push("        metavar="+q(arg.metavar)+",");
+      if(arg.default) L.push("        default="+q(arg.default)+",");
+    }
+    if(arg.required&&arg.type!=="positional") L.push("        required="+h("kw","True")+",");
+    if(arg.dest) L.push("        dest="+q(arg.dest)+",");
+    if(arg.help) L.push("        help="+q(arg.help)+",");
+    L.push("    )");
+  });
+  L.push("");L.push("    args = parser."+h("fn","parse_args")+"()");
+  L.push("    "+h("cmt","# TODO: implement your logic here"));
+  L.push("    "+h("fn","print")+"(args)");L.push("");L.push("");
+  L.push(h("kw","if")+" __name__ == "+h("str",'"__main__"')+":");
+  L.push("    "+h("fn","main")+"()");
+  document.getElementById("codePreview").innerHTML=L.join("\n");
+}
+
+// ═══════════════════════════════════════
+//  JSON PREVIEW
+// ═══════════════════════════════════════
+function updateJsonPreview(){
+  var schema={
+    program:document.getElementById("progName").value||"mycli",
+    description:document.getElementById("progDesc").value||"",
+    terminalWidth:parseInt(document.getElementById("termWidth").value),
+    arguments:args.map(function(a){
+      var o={type:a.type};
+      if(a.flags) o.flags=a.flags.split(",").map(function(f){return f.trim();});
+      if(a.name) o.name=a.name; if(a.help) o.help=a.help;
+      if(a.default) o.default=a.default;
+      if(a.choices) o.choices=a.choices.split(",").map(function(c){return c.trim();});
+      if(a.metavar) o.metavar=a.metavar; if(a.required) o.required=true;
+      return o;
+    })
+  };
+  var json=JSON.stringify(schema,null,2);
+  document.getElementById("jsonPreview").innerHTML=json
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,function(m){
+      var c="num";
+      if(/^"/.test(m)) c=/:$/.test(m)?"kw":"str";
+      else if(/true|false/.test(m)) c="fn";
+      else if(/null/.test(m)) c="cmt";
+      return '<span class="'+c+'">'+m+'</span>';
+    });
+}
+
+// ═══════════════════════════════════════
+//  TABS / EXPORT / TOAST / MISC
+// ═══════════════════════════════════════
+function switchTab(tab,el){
+  activeTab=tab;
+  document.querySelectorAll(".tab").forEach(function(t){t.classList.remove("active");});
+  el.classList.add("active");
+  document.querySelectorAll(".pane").forEach(function(p){p.classList.remove("active");});
+  document.getElementById("pane-"+tab).classList.add("active");
+}
+
+function getOutputText(){
+  var id=activeTab==="terminal"?"termPreview":activeTab==="code"?"codePreview":"jsonPreview";
+  return document.getElementById(id).innerText;
+}
+
+function copyOutput(){navigator.clipboard.writeText(getOutputText()).then(function(){showToast("&#10003; Copied");});}
+
+function downloadOutput(){
+  var prog=document.getElementById("progName").value||"mycli";
+  var ext=activeTab==="json"?"json":activeTab==="code"?"py":"txt";
+  var blob=new Blob([getOutputText()],{type:"text/plain"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=prog.replace(/\s+/g,"_")+"."+ext; a.click();
+  showToast("&#8595; Exported as "+a.download);
+}
+
+function showToast(msg,isError){
+  var t=document.getElementById("toast");
+  t.innerHTML=msg; t.className="toast"+(isError?" error":"");
+  t.classList.add("show"); clearTimeout(t._t);
+  t._t=setTimeout(function(){t.classList.remove("show");},2600);
+}
+
+function toggleCollapsible(el){el.classList.toggle("open");el.nextElementSibling.classList.toggle("open");}
+function versionToggle(){document.getElementById("versionValRow").style.display=document.getElementById("addVersion").checked?"block":"none";scheduleUpdate();}
+
+// Modal close on overlay click & Escape
+document.getElementById("importModal").addEventListener("click",function(e){if(e.target===e.currentTarget)closeImport();});
+document.getElementById("shareModal").addEventListener("click",function(e){if(e.target===e.currentTarget)closeShare();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeImport();closeShare();}});
+
+// ═══════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════
+init();
+</script>
+</body>
+</html>
